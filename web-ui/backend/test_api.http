@@ -1,0 +1,23 @@
+### Test User Registration API
+POST http://localhost:3001/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "test_user",
+    "email": "test@example.com",
+    "password": "TestPass123",
+    "full_name": "Test User",
+    "phone_number": "+1234567890"
+}
+
+### Test User Login API
+POST http://localhost:3001/api/auth/login
+Content-Type: application/json
+
+{
+    "usernameOrEmail": "test_user",
+    "password": "TestPass123"
+}
+
+### Health Check
+GET http://localhost:3001/health

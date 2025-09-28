@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test User Registration</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 10px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>Test User Registration</h1>
+    <p>This will test registration with your PostgreSQL database.</p>
+    
+    <form id="registrationForm">
+        <div class="form-group">
+            <label for="username">Username:</label>
+            <input type="text" id="username" name="username" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" name="email" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="fullName">Full Name:</label>
+            <input type="text" id="fullName" name="full_name" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="phoneNumber">Phone Number (optional):</label>
+            <input type="tel" id="phoneNumber" name="phone_number">
+        </div>
+        
+        <button type="submit">Register User</button>
+    </form>
+    
+    <div id="result"></div>
+
+    <script>
+        document.getElementById('registrationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const userData = {
+                username: formData.get('username'),
+                email: formData.get('email'),
+                password: formData.get('password'),
+                full_name: formData.get('full_name'),
+                phone_number: formData.get('phone_number') || null
+            };
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>Registering user...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:3001/api/v1/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(userData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const user = data.data.user;
+                    const createdDate = user.createdAt ? new Date(user.createdAt).toLocaleString() : 'Not available';
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <h3>✅ Registration Successful!</h3>
+                            <p><strong>User ID:</strong> ${user.id || 'Not available'}</p>
+                            <p><strong>Username:</strong> ${user.username || 'Not available'}</p>
+                            <p><strong>Email:</strong> ${user.email || 'Not available'}</p>
+                            <p><strong>Full Name:</strong> ${user.fullName || 'Not available'}</p>
+                            <p><strong>First Name:</strong> ${user.firstName || 'Not available'}</p>
+                            <p><strong>Last Name:</strong> ${user.lastName || 'Not available'}</p>
+                            <p><strong>Created:</strong> ${createdDate}</p>
+                            <p><strong>Active Status:</strong> ${user.isActive ? 'Active' : 'Inactive'}</p>
+                            <p><strong>JWT Token:</strong> ${data.data.token ? data.data.token.substring(0, 50) + '...' : 'Not available'}</p>
+                            <p><em>✅ User saved to PostgreSQL database!</em></p>
+                            <details style="margin-top: 10px;">
+                                <summary>Full Response (for debugging)</summary>
+                                <pre style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-size: 12px;">${JSON.stringify(data, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <h3>❌ Registration Failed</h3>
+                            <p><strong>Error:</strong> ${data.message}</p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <h3>❌ Network Error</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p>Make sure your backend server is running on port 3001.</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>

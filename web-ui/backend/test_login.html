@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test User Login & Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        button { background: #28a745; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #218838; }
+        .result { margin-top: 20px; padding: 10px; border-radius: 4px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
+        .quick-fill { margin: 10px 0; }
+        .quick-fill button { background: #6c757d; margin-right: 10px; padding: 5px 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1>Test User Login</h1>
+    <p>This will test login with your PostgreSQL database.</p>
+    
+    <div class="quick-fill">
+        <strong>Quick fill with registered user:</strong>
+        <button type="button" onclick="fillTestUser()">ROR User</button>
+    </div>
+    
+    <form id="loginForm">
+        <div class="form-group">
+            <label for="usernameOrEmail">Username or Email:</label>
+            <input type="text" id="usernameOrEmail" name="usernameOrEmail" required>
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
+        </div>
+        
+        <button type="submit">Login</button>
+    </form>
+    
+    <div id="result"></div>
+
+    <script>
+        function fillTestUser() {
+            document.getElementById('usernameOrEmail').value = 'ROR';
+            document.getElementById('password').value = ''; // You'll need to enter the password you used
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const loginData = {
+                usernameOrEmail: formData.get('usernameOrEmail'),
+                password: formData.get('password')
+            };
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>Logging in...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:3001/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(loginData)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    const user = data.data.user;
+                    const lastLogin = user.lastLogin ? new Date(user.lastLogin).toLocaleString() : 'Never';
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result success">
+                            <h3>✅ Login Successful!</h3>
+                            <p><strong>User ID:</strong> ${user.id}</p>
+                            <p><strong>Username:</strong> ${user.username}</p>
+                            <p><strong>Email:</strong> ${user.email}</p>
+                            <p><strong>Full Name:</strong> ${user.fullName}</p>
+                            <p><strong>Account Created:</strong> ${new Date(user.createdAt).toLocaleString()}</p>
+                            <p><strong>Last Login:</strong> ${lastLogin}</p>
+                            <p><strong>Status:</strong> ${user.isActive ? 'Active' : 'Inactive'}</p>
+                            <p><strong>JWT Token:</strong> ${data.data.token.substring(0, 50)}...</p>
+                            <p><em>✅ Authentication successful!</em></p>
+                            <details style="margin-top: 10px;">
+                                <summary>Full Response (for debugging)</summary>
+                                <pre style="background: #f8f9fa; padding: 10px; border-radius: 4px; font-size: 12px;">${JSON.stringify(data, null, 2)}</pre>
+                            </details>
+                        </div>
+                    `;
+                    
+                    // Store token for future API calls
+                    localStorage.setItem('authToken', data.data.token);
+                    console.log('Token stored in localStorage for future use');
+                    
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <h3>❌ Login Failed</h3>
+                            <p><strong>Error:</strong> ${data.message}</p>
+                            <pre>${JSON.stringify(data, null, 2)}</pre>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <h3>❌ Network Error</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p>Make sure the backend server is running on port 3001.</p>
+                    </div>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
